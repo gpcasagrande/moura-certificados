@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils/cn";
 
 const base =
-  "w-full rounded-md border border-border bg-surface px-2.5 text-sm text-foreground shadow-[inset_0_1px_0_rgb(16_24_40/0.02)] placeholder:text-muted/70 transition-colors hover:border-border-strong focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/15 disabled:opacity-60";
+  "w-full rounded-[10px] border border-border bg-surface px-2.5 text-sm text-foreground shadow-[inset_0_1px_0_rgb(16_24_40/0.02)] placeholder:text-muted/70 transition-colors hover:border-border-strong focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/20 disabled:opacity-60";
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function Input(
   { className, ...props },

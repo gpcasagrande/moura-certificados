@@ -3,14 +3,17 @@
 import { UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 
-interface Me {
+export interface Me {
   name: string;
   email: string;
+  role: string;
   via: "moura-one" | "senha";
 }
 
-/** Nome de quem está conectado (via Moura One ou senha de acesso). */
-export function CurrentUser() {
+export const ROLE_LABELS: Record<string, string> = { admin: "Administrador", gestor: "Gestor de Eventos" };
+
+/** Quem está conectado (via Moura One ou senha de acesso). */
+export function useMe(): Me | null {
   const [me, setMe] = useState<Me | null>(null);
   useEffect(() => {
     let alive = true;
@@ -22,6 +25,12 @@ export function CurrentUser() {
       alive = false;
     };
   }, []);
+  return me;
+}
+
+/** Nome de quem está conectado, em linha (usado no topo do editor). */
+export function CurrentUser() {
+  const me = useMe();
   if (!me) return null;
   return (
     <span className="hidden items-center gap-1.5 text-[13px] text-muted sm:inline-flex" title={me.via === "moura-one" ? `${me.email} · entrou pelo Moura One` : "Entrou com a senha de acesso"} data-testid="current-user">

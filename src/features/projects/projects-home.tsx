@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowLeft,
   CloudUpload,
   Copy,
   Download,
@@ -13,17 +12,13 @@ import {
   Plus,
   Search,
   Trash2,
-  Upload,
   Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Logo } from "@/components/logo";
-import { MOURA_ONE_URL } from "@/lib/brand";
-import { CurrentUser } from "@/components/current-user";
-import { LogoutButton } from "@/components/logout-button";
+import { AppShell } from "@/components/app-sidebar";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { Dialog, DialogBody, DialogContent, DialogFooter } from "@/components/ui/dialog";
@@ -201,67 +196,59 @@ export function ProjectsHome() {
       await refresh();
     }, "enviar o projeto para a equipe");
 
-  return (
-    <div className="flex min-h-full flex-col">
-      <header className="sticky top-0 z-20 border-b border-border bg-surface/85 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:px-6">
-          <Logo className="size-7" />
-          <span className="text-[15px] font-semibold tracking-tight">
-            Moura <span className="font-normal">Certificados</span>
-          </span>
-          <span aria-hidden className="hidden h-4 w-px bg-border-strong sm:block" />
-          <a
-            href={MOURA_ONE_URL}
-            className="hidden items-center gap-1 rounded-md px-1.5 py-1 text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-primary sm:inline-flex"
-            data-testid="back-to-moura-one"
-          >
-            <ArrowLeft className="size-3.5" /> Moura One
-          </a>
-          <div className="ml-auto flex items-center gap-1">
-            <Button variant="ghost" size="sm" onClick={() => setTrashOpen(true)} data-testid="open-trash">
-              <Trash2 /> <span className="hidden sm:inline">Lixeira</span>
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => backupInput.current?.click()} className="hidden sm:inline-flex">
-              <Upload /> Restaurar backup
-            </Button>
-            <input
-              ref={backupInput}
-              type="file"
-              hidden
-              accept=".certproj,application/zip"
-              onChange={(e) => {
-                onRestore(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-            <CurrentUser />
-            <LogoutButton />
-          </div>
-        </div>
-      </header>
+  const totalParticipants = (projects ?? []).filter((p) => !p.localOnly).reduce((n, p) => n + p.participantCount, 0);
+  const exportedCount = (projects ?? []).filter((p) => !p.localOnly && p.status === "exported").length;
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  return (
+    <AppShell onOpenTrash={() => setTrashOpen(true)} onRestoreBackup={() => backupInput.current?.click()}>
+      <input
+        ref={backupInput}
+        type="file"
+        hidden
+        accept=".certproj,application/zip"
+        onChange={(e) => {
+          onRestore(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      <div className="mx-auto w-full max-w-[1440px]">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Projetos</h1>
-            <p className="mt-1 text-sm text-muted">
-              {projects ? plural(teamCount, "projeto da equipe", "projetos da equipe") : "Carregando…"}
-              {localCount > 0 && ` · ${plural(localCount, "só neste navegador", "só neste navegador")}`}
-            </p>
+            <p className="eyebrow">Certificados</p>
+            <h1 className="mt-1.5 text-[27px] font-semibold tracking-[-0.025em] text-foreground">Projetos</h1>
           </div>
-          <div className="flex gap-2">
-            <div className="relative flex-1 sm:w-72 sm:flex-none">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
-              <Input placeholder="Buscar projetos" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-8" aria-label="Buscar projetos" />
+          <Button variant="primary" size="lg" onClick={() => setCreating(true)}>
+            <Plus /> Novo projeto
+          </Button>
+        </div>
+
+        <div className="mt-7 hidden gap-4 sm:grid sm:grid-cols-3">
+          {[
+            { n: projects ? teamCount : "–", label: plural(teamCount, "Projeto da equipe", "Projetos da equipe").replace(/^\d+\s/, ""), bar: "bg-primary" },
+            { n: projects ? totalParticipants.toLocaleString("pt-BR") : "–", label: "Participantes nos projetos", bar: "bg-warning" },
+            { n: projects ? exportedCount : "–", label: "Projetos já exportados", bar: "bg-accent" },
+          ].map((c) => (
+            <div key={c.label} className="relative overflow-hidden rounded-2xl border border-surface-2 bg-surface px-5 py-4 shadow-[var(--shadow-card)]">
+              <span aria-hidden className={`absolute inset-y-0 left-0 w-[3px] ${c.bar}`} />
+              <p className="font-[family-name:var(--font-display)] text-[28px] font-bold leading-none tabular-nums text-primary">{c.n}</p>
+              <p className="mt-2 text-[13px] text-muted">{c.label}</p>
             </div>
-            <Button variant="primary" onClick={() => setCreating(true)}>
-              <Plus /> Novo projeto
-            </Button>
+          ))}
+        </div>
+
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <Input placeholder="Buscar projetos pelo nome" value={query} onChange={(e) => setQuery(e.target.value)} className="h-11 pl-10 text-[15px]" aria-label="Buscar projetos" />
           </div>
+          <p className="text-[13px] text-muted sm:ml-2">
+            {projects ? plural(teamCount, "projeto da equipe", "projetos da equipe") : "Carregando…"}
+            {localCount > 0 && ` · ${plural(localCount, "só neste navegador", "só neste navegador")}`}
+          </p>
         </div>
 
         {localCount > 0 && (
-          <div className="mt-5 flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-warning-soft px-4 py-3 text-[13px] text-amber-900">
+          <div className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-warning-soft px-4 py-3 text-[13px] text-amber-900">
             <HardDrive className="size-4 shrink-0" />
             <span className="flex-1">
               {plural(localCount, "projeto está", "projetos estão")} salvos só neste navegador. Use <strong>Enviar para a equipe</strong> para que todos possam ver e editar.
@@ -279,7 +266,7 @@ export function ProjectsHome() {
             <Button onClick={refresh}>Tentar de novo</Button>
           </div>
         ) : projects.length === 0 ? (
-          <div className="mt-10 flex flex-col items-center rounded-xl border border-dashed border-border-strong bg-surface px-6 py-16 text-center">
+          <div className="mt-6 flex flex-col items-center rounded-2xl border border-dashed border-border-strong bg-surface px-6 py-16 text-center">
             <div className="flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary">
               <FolderOpen className="size-6" />
             </div>
@@ -292,18 +279,18 @@ export function ProjectsHome() {
         ) : filtered.length === 0 ? (
           <p className="mt-16 text-center text-sm text-muted">Nenhum projeto corresponde a “{query}”.</p>
         ) : (
-          <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <ul className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filtered.map((p) => {
               const open = p.localOnly ? undefined : `/projects/${p.id}`;
               const thumb = (
-                <div className="aspect-[1.414] border-b border-border bg-canvas/60 p-3">
+                <div className="aspect-[1.414] border-b border-surface-2 bg-background p-3">
                   <div className="h-full w-full overflow-hidden rounded-sm">
                     <Thumbnail assetId={p.thumbnailAssetId} repo={p.localOnly ? local : remote} />
                   </div>
                 </div>
               );
               return (
-                <li key={p.id} className="group relative overflow-hidden rounded-xl border border-border bg-surface shadow-soft transition-shadow hover:shadow-pop" data-testid="project-card">
+                <li key={p.id} className="group relative overflow-hidden rounded-2xl border border-surface-2 bg-surface shadow-[var(--shadow-card)] transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-pop" data-testid="project-card">
                   {open ? (
                     <Link href={open} className="block" aria-label={`Abrir ${p.name}`}>
                       {thumb}
@@ -311,14 +298,14 @@ export function ProjectsHome() {
                   ) : (
                     thumb
                   )}
-                  <div className="flex items-start gap-2 p-3.5">
+                  <div className="flex items-start gap-2 px-4 py-3.5">
                     <div className="min-w-0 flex-1">
                       {open ? (
-                        <Link href={open} className="block truncate text-sm font-semibold hover:text-primary">
+                        <Link href={open} className="block truncate text-[15px] font-semibold text-foreground hover:text-primary">
                           {p.name}
                         </Link>
                       ) : (
-                        <p className="truncate text-sm font-semibold">{p.name}</p>
+                        <p className="truncate text-[15px] font-semibold text-foreground">{p.name}</p>
                       )}
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                         <span className="inline-flex items-center gap-1">
@@ -393,10 +380,10 @@ export function ProjectsHome() {
             })}
           </ul>
         )}
-        <p className="mt-10 text-center text-xs text-muted">
+        <p className="mt-10 border-t border-surface-2 pt-4 text-center text-xs text-muted">
           Os projetos ficam salvos para toda a equipe. Use “Baixar backup” se quiser guardar uma cópia fora do sistema.
         </p>
-      </main>
+      </div>
 
       <NewProjectDialog open={creating} onOpenChange={setCreating} />
       <TrashDialog open={trashOpen} onOpenChange={setTrashOpen} onChanged={refresh} />
@@ -421,6 +408,6 @@ export function ProjectsHome() {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </AppShell>
   );
 }
